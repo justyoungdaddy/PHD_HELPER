@@ -48,13 +48,18 @@ const Header: React.FC<{ activeView: View; setView: (view: View) => void }> = ({
     );
 };
 
+import Chat from './components/Chat';
+import { Message } from './types';
+
 // --- Welcome View ---
 const WelcomeView: React.FC<{
     handleAnalyzeResume: (file: File) => void;
     isAnalyzing: boolean;
-    analysisResult: string | null;
     analysisError: string | null;
-}> = ({ handleAnalyzeResume, isAnalyzing, analysisResult, analysisError }) => {
+    messages: Message[];
+    onSendMessage: (message: string) => void;
+    isSending: boolean;
+}> = ({ handleAnalyzeResume, isAnalyzing, analysisError, messages, onSendMessage, isSending }) => {
     const [resumeFile, setResumeFile] = useState<File | null>(null);
 
     const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,23 +81,25 @@ const WelcomeView: React.FC<{
                 <p className="text-lg text-gray-700 max-w-3xl mx-auto mb-6">
                     This tool provides a comprehensive, comparative analysis of doctoral programs in English across the United Kingdom, Australia, and Canada. Navigate distinct educational philosophies, application procedures, and funding structures to make an informed, strategic decision.
                 </p>
-                <div className="mt-8 p-6 border-2 border-dashed rounded-lg max-w-3xl mx-auto">
-                    <h3 className="text-xl font-semibold text-brand-dark mb-3">AI-Powered Resume Analysis</h3>
-                    <p className="text-gray-600 mb-4">Get personalized advice. Upload your resume (PDF) and our AI advisor will analyze it against the requirements of UK, Australian, and Canadian PhD programs.</p>
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-4">
-                        <label htmlFor="resume-upload" className="cursor-pointer bg-gray-200 text-brand-dark font-bold py-2 px-4 rounded-md hover:bg-gray-300 transition-colors">
-                            {resumeFile ? `Selected: ${resumeFile.name}` : 'Select Resume (PDF)'}
-                        </label>
-                        <input id="resume-upload" type="file" accept=".pdf" className="hidden" onChange={onFileChange} />
-                        <button 
-                            onClick={onAnalyzeClick} 
-                            disabled={!resumeFile || isAnalyzing} 
-                            className="bg-brand-medium text-white font-bold py-2 px-4 rounded-md hover:bg-brand-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {isAnalyzing ? 'Analyzing...' : 'Analyze Resume'}
-                        </button>
+                {messages.length === 0 && (
+                    <div className="mt-8 p-6 border-2 border-dashed rounded-lg max-w-3xl mx-auto">
+                        <h3 className="text-xl font-semibold text-brand-dark mb-3">AI-Powered Resume Analysis</h3>
+                        <p className="text-gray-600 mb-4">Get personalized advice. Upload your resume (PDF) and our AI advisor will analyze it against the requirements of UK, Australian, and Canadian PhD programs.</p>
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-4">
+                            <label htmlFor="resume-upload" className="cursor-pointer bg-gray-200 text-brand-dark font-bold py-2 px-4 rounded-md hover:bg-gray-300 transition-colors">
+                                {resumeFile ? `Selected: ${resumeFile.name}` : 'Select Resume (PDF)'}
+                            </label>
+                            <input id="resume-upload" type="file" accept=".pdf" className="hidden" onChange={onFileChange} />
+                            <button
+                                onClick={onAnalyzeClick}
+                                disabled={!resumeFile || isAnalyzing}
+                                className="bg-brand-medium text-white font-bold py-2 px-4 rounded-md hover:bg-brand-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {isAnalyzing ? 'Analyzing...' : 'Analyze Resume'}
+                            </button>
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
             {isAnalyzing && (
                 <div className="text-center p-8 border-t">
@@ -103,13 +110,8 @@ const WelcomeView: React.FC<{
                 </div>
             )}
             {analysisError && <div className="text-center p-8 border-t text-red-600 font-semibold">{analysisError}</div>}
-            {analysisResult && (
-                <div className="p-8 border-t text-left">
-                    <h3 className="text-2xl font-bold text-brand-dark mb-4">Analysis Report</h3>
-                    <div className="bg-gray-50 p-6 rounded-md">
-                      <MarkdownRenderer content={analysisResult} />
-                    </div>
-                </div>
+            {messages.length > 0 && (
+                <Chat messages={messages} onSendMessage={onSendMessage} isSending={isSending} />
             )}
         </div>
     );
@@ -473,8 +475,9 @@ const App: React.FC = () => {
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
   
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisResult, setAnalysisResult] = useState<string | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isSending, setIsSending] = useState(false);
 
   const fileToGenerativePart = async (file: File) => {
     const base64EncodedDataPromise = new Promise<string>((resolve) => {
@@ -492,35 +495,21 @@ const App: React.FC = () => {
 
   const handleAnalyzeResume = async (file: File) => {
     setIsAnalyzing(true);
-    setAnalysisResult(null);
     setAnalysisError(null);
+    setMessages([]);
 
     try {
-      if (!process.env.API_KEY) {
+      if (!import.meta.env.VITE_API_KEY) {
         setAnalysisError("API key is not configured. Please contact support.");
         setIsAnalyzing(false);
         return;
       }
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+      const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_API_KEY });
 
       const pdfPart = await fileToGenerativePart(file);
 
-      const prompt = `You are an expert academic advisor specializing in PhD applications in English literature for programs in the United Kingdom, Australia, and Canada. I will provide you with a resume. Please analyze it and provide a detailed report with the following structure using markdown for formatting:
-
-### Overall Strengths
-Identify the strongest aspects of this profile for a PhD application in English literature. Use bullet points.
-
-### Potential Weaknesses/Gaps
-Point out areas that may need strengthening or further explanation in an application. Use bullet points.
-
-### Country-Specific Suitability & Recommendations
-*   **For the UK & Australian Model (Research-focused):** Assess the candidate's suitability. What should they emphasize in their research proposal and writing sample? What kind of research projects would this profile support?
-*   **For the Canadian Model (Coursework-based):** Assess the candidate's suitability. How should they frame their Statement of Purpose to showcase their fit for a more structured program? Which professors might they mention based on their background?
-
-### Actionable Next Steps
-Provide a list of 3-5 concrete steps this candidate should take to improve their application profile. Use bullet points.
-
-Please provide the analysis based on the attached resume. Ensure the response is well-structured and easy to read.`;
+      const universityList = universitiesData.map(u => `${u.name} (${u.country}) - Strengths: ${u.keyStrengths.join(', ')}`).join('\n');
+      const prompt = `You are a friendly and encouraging academic advisor. Your goal is to help the user find the right PhD program. Start by analyzing their resume and providing a detailed analysis. Then, ask clarifying questions to better understand their profile and interests. Use the following list of universities to make recommendations when appropriate:\n\n${universityList}\n\nKeep your tone conversational and your responses helpful and concise.`;
       
       const textPart = { text: prompt };
 
@@ -529,7 +518,7 @@ Please provide the analysis based on the attached resume. Ensure the response is
           contents: { parts: [textPart, pdfPart] },
       });
 
-      setAnalysisResult(response.text);
+      setMessages([{ text: response.text, isUser: false }]);
 
     } catch (error) {
       console.error("Error analyzing resume:", error);
@@ -540,6 +529,31 @@ Please provide the analysis based on the attached resume. Ensure the response is
       setAnalysisError(errorMessage);
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const handleSendMessage = async (message: string) => {
+    setIsSending(true);
+    const newMessages: Message[] = [...messages, { text: message, isUser: true }];
+    setMessages(newMessages);
+
+    try {
+      const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_API_KEY });
+      const chat = ai.startChat({
+        history: newMessages.map(msg => ({
+          role: msg.isUser ? 'user' : 'model',
+          parts: [{ text: msg.text }],
+        })),
+      });
+
+      const response = await chat.sendMessage(message);
+      setMessages([...newMessages, { text: response.text, isUser: false }]);
+
+    } catch (error) {
+      console.error("Error sending message:", error);
+      setMessages([...newMessages, { text: "Sorry, I encountered an error. Please try again.", isUser: false }]);
+    } finally {
+      setIsSending(false);
     }
   };
   
@@ -561,8 +575,10 @@ Please provide the analysis based on the attached resume. Ensure the response is
         return <WelcomeView 
             handleAnalyzeResume={handleAnalyzeResume} 
             isAnalyzing={isAnalyzing} 
-            analysisResult={analysisResult}
             analysisError={analysisError}
+            messages={messages}
+            onSendMessage={handleSendMessage}
+            isSending={isSending}
         />;
       case 'comparison':
         return <ComparisonView />;

@@ -28,3 +28,8 @@ export interface PhDModel {
 }
 
 export type View = 'welcome' | 'comparison' | 'explorer' | 'guide' | 'shortlist';
+
+export interface Message {
+    text: string;
+    isUser: boolean;
+}
