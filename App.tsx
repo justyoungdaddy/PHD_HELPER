@@ -1,11 +1,12 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { University, View, Country } from './types';
+import { University, View, Country, PhDModel } from './types';
 import { phdModelsData, universitiesData, applicationGuideContent } from './data/content';
 import UniversityCard from './components/UniversityCard';
 import UniversityDetailModal from './components/UniversityDetailModal';
-import { DownloadIcon, NoteIcon, DocumentTextIcon } from './components/Icons';
+import { DownloadIcon, NoteIcon, DocumentTextIcon, ChatBubbleIcon } from './components/Icons';
 import { GoogleGenAI } from "@google/genai";
 import MarkdownRenderer from './components/MarkdownRenderer';
+import Chatbot from './components/Chatbot';
 
 // --- Header Component ---
 const Header: React.FC<{ activeView: View; setView: (view: View) => void }> = ({ activeView, setView }) => {
@@ -469,6 +470,7 @@ const App: React.FC = () => {
   const [shortlist, setShortlist] = useState<University[]>([]);
   const [notes, setNotes] = useState<string>("");
   const [selectedUniversity, setSelectedUniversity] = useState<University | null>(null);
+  const [isChatbotOpen, setIsChatbotOpen] = useState(false);
   
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<string | null>(null);
@@ -590,7 +592,7 @@ Please provide the analysis based on the attached resume. Ensure the response is
   };
 
   return (
-    <>
+    <div className="relative min-h-screen">
       <Header activeView={view} setView={setView} />
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {renderView()}
@@ -601,7 +603,23 @@ Please provide the analysis based on the attached resume. Ensure the response is
         onShortlist={handleShortlistToggle}
         isShortlisted={selectedUniversity ? shortlist.some(s => s.id === selectedUniversity.id) : false}
       />
-    </>
+      <div className="fixed bottom-6 right-6 z-40">
+        <button 
+          onClick={() => setIsChatbotOpen(!isChatbotOpen)}
+          className="bg-brand-medium text-white p-4 rounded-full shadow-lg hover:bg-brand-dark transition-transform transform hover:scale-110"
+          aria-label="Open AI Chat Advisor"
+        >
+          <ChatBubbleIcon className="h-8 w-8" />
+        </button>
+      </div>
+      {isChatbotOpen && (
+        <Chatbot 
+          onClose={() => setIsChatbotOpen(false)}
+          universities={universitiesData}
+          phdModels={phdModelsData}
+        />
+      )}
+    </div>
   );
 };
 

@@ -1,4 +1,3 @@
-
 export enum Country {
   UK = "United Kingdom",
   Australia = "Australia",
@@ -13,6 +12,7 @@ export interface University {
   keyStrengths: string[];
   applicationNuances: string;
   fundingOutlook: string;
+  courseLink: string;
   details: {
     programFocus: string;
     admissions: string;

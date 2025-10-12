@@ -1,7 +1,6 @@
-
 import React from 'react';
 import { University } from '../types';
-import { XCircleIcon, PlusCircleIcon, CheckCircleIcon } from './Icons';
+import { XCircleIcon, PlusCircleIcon, CheckCircleIcon, ExternalLinkIcon } from './Icons';
 
 interface UniversityDetailModalProps {
   university: University | null;
@@ -52,7 +51,16 @@ const UniversityDetailModal: React.FC<UniversityDetailModalProps> = ({ universit
           </section>
         </div>
 
-        <div className="sticky bottom-0 bg-gray-100 p-6 border-t flex justify-end">
+        <div className="sticky bottom-0 bg-gray-100 p-6 border-t flex justify-between items-center">
+            <a 
+              href={university.courseLink} 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="flex items-center gap-2 text-md font-medium py-2 px-4 rounded-md transition-colors duration-200 text-brand-medium border border-brand-medium hover:bg-indigo-50"
+            >
+              <ExternalLinkIcon className="h-5 w-5" />
+              <span>Visit Program Page</span>
+            </a>
             <button
               onClick={() => onShortlist(university)}
               className={`flex items-center space-x-2 text-md font-medium py-2 px-4 rounded-md transition-colors duration-200 ${
