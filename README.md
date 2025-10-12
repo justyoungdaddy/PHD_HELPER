@@ -12,9 +12,13 @@ View your app in AI Studio: https://ai.studio/apps/drive/1Mi0ja4GLOxp4ez_dhMdoEH
 
 **Prerequisites:**  Node.js
 
+1.  Install dependencies: `npm install`
+2.  Set the `VITE_GEMINI_API_KEY` in `.env` to your Gemini API key.
+3.  Run the app: `npm run dev`
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Deploy to Vercel
+
+1.  Push your code to a GitHub repository.
+2.  Go to [Vercel](https://vercel.com/new) and import your repository.
+3.  Set the `VITE_GEMINI_API_KEY` environment variable in the Vercel project settings.
+4.  Deploy!
