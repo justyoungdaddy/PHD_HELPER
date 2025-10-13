@@ -10,6 +10,7 @@ import Chatbot from './components/Chatbot';
 
 // --- Header Component ---
 const Header: React.FC<{ activeView: View; setView: (view: View) => void }> = ({ activeView, setView }) => {
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
     const navItems: { id: View; label: string }[] = [
         { id: 'welcome', label: 'Welcome' },
         { id: 'comparison', label: 'Compare Models' },
@@ -17,20 +18,27 @@ const Header: React.FC<{ activeView: View; setView: (view: View) => void }> = ({
         { id: 'guide', label: 'Application Guide' },
         { id: 'shortlist', label: 'My Shortlist' },
     ];
+
+    const handleNavClick = (view: View) => {
+        setView(view);
+        setIsMenuOpen(false); // Close menu on navigation
+    };
+
     return (
-        <header className="bg-brand-dark shadow-lg">
+        <header className="bg-brand-dark shadow-lg sticky top-0 z-30">
             <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex items-center justify-between h-20">
                     <div className="flex-shrink-0">
                         <h1 className="text-2xl font-bold text-white">PhD Navigator</h1>
                         <p className="text-sm text-brand-light">Your Guide to Doctoral Studies in English</p>
                     </div>
+                    {/* Desktop Menu */}
                     <div className="hidden md:block">
                         <div className="ml-10 flex items-baseline space-x-4">
                             {navItems.map((item) => (
                                 <button
                                     key={item.id}
-                                    onClick={() => setView(item.id)}
+                                    onClick={() => handleNavClick(item.id)}
                                     className={`${
                                         activeView === item.id
                                             ? 'bg-brand-medium text-white'
@@ -42,8 +50,47 @@ const Header: React.FC<{ activeView: View; setView: (view: View) => void }> = ({
                             ))}
                         </div>
                     </div>
+                    {/* Mobile Menu Button */}
+                    <div className="md:hidden flex items-center">
+                        <button
+                            data-testid="hamburger-button"
+                            onClick={() => setIsMenuOpen(!isMenuOpen)}
+                            className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-white hover:bg-brand-medium focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
+                        >
+                            <span className="sr-only">Open main menu</span>
+                            {isMenuOpen ? (
+                                <svg className="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            ) : (
+                                <svg className="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16m-7 6h7" />
+                                </svg>
+                            )}
+                        </button>
+                    </div>
                 </div>
             </nav>
+            {/* Mobile Menu */}
+            {isMenuOpen && (
+                <div className="md:hidden">
+                    <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                        {navItems.map((item) => (
+                            <button
+                                key={item.id}
+                                onClick={() => handleNavClick(item.id)}
+                                className={`${
+                                    activeView === item.id
+                                        ? 'bg-brand-medium text-white'
+                                        : 'text-gray-300 hover:bg-brand-medium hover:text-white'
+                                } block w-full text-left px-3 py-2 rounded-md text-base font-medium transition-colors`}
+                            >
+                                {item.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
         </header>
     );
 };
@@ -225,18 +272,18 @@ const ExplorerView: React.FC<{
                 <p className="mt-2 text-gray-600 max-w-2xl mx-auto">Filter and sort through premier programs. Click on a card for full details or add it to your shortlist for later.</p>
             </div>
             
-            <div className="bg-white p-4 rounded-lg shadow-md border mb-8 sticky top-4 z-20 flex flex-col sm:flex-row justify-between items-center gap-4">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-gray-700 mr-2">Filter by:</span>
+            <div className="bg-white p-4 rounded-lg shadow-md border mb-8 sticky top-24 z-20 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div className="flex items-center gap-2 flex-wrap justify-center">
+                    <span className="font-semibold text-gray-700 mr-2 hidden sm:inline">Filter by:</span>
                     {countryFilters.map(filter => (
-                        <button key={filter.id} onClick={() => setActiveCountry(filter.id)} className={`px-4 py-2 text-sm font-medium rounded-full transition-colors ${activeCountry === filter.id ? 'bg-brand-medium text-white shadow' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}>
+                        <button key={filter.id} onClick={() => setActiveCountry(filter.id)} className={`px-3 py-1 sm:px-4 sm:py-2 text-sm font-medium rounded-full transition-colors ${activeCountry === filter.id ? 'bg-brand-medium text-white shadow' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}>
                             {filter.label}
                         </button>
                     ))}
                 </div>
                 <div className="flex items-center gap-2">
                     <label htmlFor="sort-order" className="font-semibold text-gray-700">Sort by:</label>
-                    <select id="sort-order" value={sortOrder} onChange={e => setSortOrder(e.target.value)} className="rounded-md border-gray-300 shadow-sm focus:border-brand-medium focus:ring focus:ring-brand-medium focus:ring-opacity-50">
+                    <select id="sort-order" value={sortOrder} onChange={e => setSortOrder(e.target.value)} className="rounded-md border-gray-300 shadow-sm focus:border-brand-medium focus:ring focus:ring-brand-medium focus:ring-opacity-50 text-sm">
                         <option value="default">Default</option>
                         <optgroup label="By Difficulty">
                             <option value="rank_asc">Hardest First</option>
