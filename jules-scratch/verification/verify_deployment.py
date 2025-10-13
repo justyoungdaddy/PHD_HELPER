@@ -1,14 +1,11 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 def run(playwright):
     browser = playwright.chromium.launch(headless=True)
     context = browser.new_context()
     page = context.new_page()
-
-    # Listen for console events and print them
-    page.on("console", lambda msg: print(f"CONSOLE: {msg.text}"))
-
-    page.goto("https://phd-helper.vercel.app/", timeout=60000)
+    page.goto("http://localhost:3000/")
+    expect(page.get_by_text("Welcome to the PhD Navigator")).to_be_visible()
     page.screenshot(path="jules-scratch/verification/verification.png")
     browser.close()
 
